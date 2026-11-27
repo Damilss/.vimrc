@@ -131,6 +131,7 @@ Error Lens colours match the vimrc's `Diagnostic*` groups: error `#E1270E`, warn
 | --- | --- |
 | `shiftwidth=4 expandtab`, `.editorconfig` | `"editor.tabSize": 4`, `"editor.insertSpaces": true`, `"editor.detectIndentation": true` (each file keeps its own style), EditorConfig extension |
 | `tabstop=8` | not ported: detection needs `tabSize` and the indent to be the same, so literal tabs show 4 wide |
+| `autoread` + `checktime` | built in, no setting: VS Code reloads a file changed on disk when it has no unsaved changes, and warns on save when it does |
 | `cursorline` (number highlighted too) | `"editor.renderLineHighlight": "all"` |
 | `LineNr #9E9E9E`, `CursorLineNr #EEEEEE` | `editorLineNumber.foreground` / `activeForeground` |
 | comments `#7F7EC0` italic (and docstrings) | `editor.tokenColorCustomizations` rule for `comment` and `string.quoted.docstring.*` |

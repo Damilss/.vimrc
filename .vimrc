@@ -23,6 +23,17 @@ set tabstop=8 shiftwidth=4 softtabstop=4 expandtab
 " with Vim 9.1+; on older Vims this is a silent no-op.
 silent! packadd! editorconfig
 
+" Reload files changed outside Vim (git checkout, formatters, other tools)
+" when the buffer has no unsaved changes; a modified buffer still prompts.
+" autoread alone only checks after shell commands, so also check on focus,
+" buffer switch, and idle (updatetime).  Inside tmux, FocusGained needs
+" `set -g focus-events on`.
+set autoread
+augroup vimrc_autoread
+  autocmd!
+  autocmd FocusGained,BufEnter,CursorHold * silent! checktime
+augroup END
+
 set background=dark
 set number
 set cursorline

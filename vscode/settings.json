@@ -29,6 +29,8 @@
     // auto-pairs: skip/delete any closer, not only VS Code-inserted ones
     "editor.autoClosingOvertype": "always",
     "editor.autoClosingDelete": "always",
+    // autoread: no key needed. VS Code reloads files changed on disk when they
+    // have no unsaved changes (VSCodeVim has no vim.autoread).
     // Indentation: 4 spaces, per-file detection on; a project's .editorconfig still wins
     "editor.tabSize": 4,
     "editor.insertSpaces": true,
