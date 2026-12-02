@@ -64,6 +64,42 @@ if !exists('g:markdown_fenced_languages')
         \ ]
 endif
 
+" ---------- Fuzzy file finder on the command line ----------
+" :find <part of name> lists matching files in a popup as you type, like
+" Telescope's find_files.  :sf opens the file in a split, :vert sf in a
+" vertical split, :tabf in a new tab.  <Leader>ff starts a :find.
+set wildmenu wildoptions=pum,fuzzy wildmode=noselect:lastused,full
+
+" fd lists the files (hidden ones too, .git excluded, .gitignore honoured).
+" Without fd, :find falls back to Vim's own 'path' search.
+if executable('fd') && exists('+findfunc')
+  let s:files = []
+  function! FdFindFunc(cmdarg, cmdcomplete) abort
+    if empty(s:files)
+      let s:files = systemlist('fd --type f --hidden --exclude .git --color never')
+    endif
+    if !a:cmdcomplete
+      " :find with no completion picked: take the best fuzzy match
+      return matchfuzzy(s:files, a:cmdarg)[:0]
+    endif
+    return empty(a:cmdarg) ? s:files : matchfuzzy(s:files, a:cmdarg)
+  endfunction
+  set findfunc=FdFindFunc
+
+  augroup vimrc_find
+    autocmd!
+    " Re-scan the file list each time the command line opens
+    autocmd CmdlineEnter : let s:files = []
+    " Pop the list up while typing a :find / :sfind / :tabfind argument
+    if exists('*wildtrigger')
+      autocmd CmdlineChanged : if getcmdline() =~# '^\s*\%(vert\%[ical]\s\+\)\=\%(fin\|sf\|tabf\)\a*\s'
+            \ | call wildtrigger() | endif
+    endif
+  augroup END
+endif
+
+nnoremap <Leader>ff :find<Space>
+
 " ---------- Plugins ----------
 " vim-plug loads two plugins from ~/.vim/plugged:
 "   ALE         diagnostics, completion, and navigation via language servers

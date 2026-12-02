@@ -9,6 +9,16 @@ Every mapping the vimrc defines or that the plugins add, verified with `maparg()
 | Insert | `Alt-Backspace` (`<M-BS>`) | Delete previous word (`<C-W>`), for macOS terminals |
 | Insert | `Ctrl-H` (`<C-H>`, Ctrl-Backspace on Linux) | Delete previous word (`<C-W>`) |
 
+## Finding files (global)
+
+| Mode | Key / command | Action |
+| --- | --- | --- |
+| Normal | `<Leader>ff` (`\ff`) | Start `:find ` |
+| Command line | `:find {name}` | Fuzzy-match `{name}` against every file under the current directory (listed by `fd`) and open it. The matches pop up as you type; `Tab`/`Shift-Tab` move through them |
+| Command line | `:sf {name}`, `:vert sf {name}`, `:tabf {name}` | Same, opening the file in a split, a vertical split, or a new tab |
+
+`<Leader>ff` has no Vim default. Without `fd`, `:find` uses Vim's own `'path'` search.
+
 ## Language server (buffer-local)
 
 Defined only in buffers whose filetype has a language server that can start: C and C++ always; Python with `pyright-langserver`; sh with `bash-language-server` (not for files directly in `~` or `/`); JavaScript and TypeScript (including JSX/TSX) with `tsserver`; Java with jdtls. They are also defined only when ALE is loaded. Everywhere else these keys keep Vim's defaults.

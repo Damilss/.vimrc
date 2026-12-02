@@ -88,6 +88,14 @@ Both wrap within the file. `"problems.sortOrder": "position"` makes them walk in
 
 Settings: `"editor.suggest.selectionMode": "never"` (noselect), `"editor.acceptSuggestionOnEnter": "on"`, `"editor.tabCompletion": "off"`. Tab cycling and the other Vim completion shortcuts apply in real editors with VSCodeVim on (`editorTextFocus && vim.active`). Enter accepts a highlighted suggestion in the editor whether Vim is active or inactive, without adding a newline; with nothing selected it inserts a newline.
 
+### Finding files
+
+| Mode | Key | Vim | VS Code |
+| --- | --- | --- | --- |
+| Normal | `<Leader>ff` (`\ff`) | `:find ` with the fuzzy file popup | `workbench.action.quickOpen` (the same as `Cmd-P` / `Ctrl-P`) |
+
+VSCodeVim has no `:find`; Quick Open is VS Code's fuzzy file finder.
+
 ### Insert-mode delete word
 
 | Key | Vim | VS Code |
