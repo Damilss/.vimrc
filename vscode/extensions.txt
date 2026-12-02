@@ -1,0 +1,34 @@
+# Extensions for the VS Code / VSCodium setup in docs/vscode.md, one ID per
+# line.  Installed by scripts/install-vscode-extensions.sh.
+#
+# An optional second word limits a line to one editor:
+#   code    Microsoft VS Code only.  Microsoft's license keeps these off
+#           Open VSX, the store VSCodium uses.
+#   codium  VSCodium only: an open stand-in for a "code" line.
+# Everything after # is a comment.
+
+vscodevim.vim                                   # Vim keys: gd, gr, K, ]e, [e
+rendinjast.amoled-black                         # the AMOLED Black Shiny theme
+
+# C / C++
+llvm-vs-code-extensions.vscode-clangd           # diagnostics, completion, gd/gr/K
+ms-vscode.cpptools                      code    # debugger only; IntelliSense stays off
+
+# Python
+ms-python.python
+ms-python.vscode-pylance                code    # completion, gd/gr/K
+detachhead.basedpyright                 codium  # Pylance's open-source stand-in
+charliermarsh.ruff                              # lint
+
+# Java
+redhat.java                                     # completion, gd/gr/K (jdtls)
+vscjava.vscode-java-pack                        # debugger, tests, Maven, Gradle
+
+# Shell
+timonwong.shellcheck                            # lint
+mads-hartmann.bash-ide-vscode                   # completion, gd/gr/K
+
+# Everything else
+usernamehw.errorlens                            # inline messages, like ALE's
+editorconfig.editorconfig                       # .editorconfig support
+ismaelgfk.riscv-sense                           # RISC-V assembly highlighting

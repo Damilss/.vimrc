@@ -161,4 +161,4 @@ rm -rf ~/.vim/plugged ~/.vim/autoload/plug.vim          # remove plugins and vim
 - [docs/keybindings.md](docs/keybindings.md)
 - [docs/troubleshooting.md](docs/troubleshooting.md)
 - [docs/implementation-status.md](docs/implementation-status.md): what was done and what was tested where
-- [docs/vscode.md](docs/vscode.md): the same keys, diagnostics, and colours in VS Code with VSCodeVim (files in [`vscode/`](vscode/))
+- [docs/vscode.md](docs/vscode.md): the same keys, diagnostics, and colours in VS Code with VSCodeVim (files in [`vscode/`](vscode/)). `scripts/install-vscode-extensions.sh` installs its extensions on macOS, Debian, and Raspberry Pi OS

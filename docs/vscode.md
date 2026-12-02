@@ -17,14 +17,17 @@ What was checked, and how: every setting key and value was checked against the i
 
    This affects VS Code only; other apps keep the accent popup. Quit VS Code with **Cmd-Q** and reopen it, because *Reload Window* is not enough. If keys still don't repeat, log out and back in. To undo: `defaults delete com.microsoft.VSCode ApplePressAndHoldEnabled`.
 
-2. **Extensions.** These replace ALE's linters. clangd (`llvm-vs-code-extensions.vscode-clangd`), Pylance, the Java extensions, and EditorConfig were already installed.
+2. **Extensions.** These replace ALE's linters and language servers. They are listed in [`vscode/extensions.txt`](../vscode/extensions.txt). This command installs them, plus the local C comment extension from step 6, into every VS Code and VSCodium it finds:
 
    ```sh
-   CODE="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
-   "$CODE" --install-extension usernamehw.errorlens     # ALE's virtual text, signs, and echo line
-   "$CODE" --install-extension timonwong.shellcheck     # ALE's sh linter
-   "$CODE" --install-extension charliermarsh.ruff       # ALE's ruff linter
+   scripts/install-vscode-extensions.sh             # add --dry-run to only show what it would do
    ```
+
+   It works the same on macOS, Debian 13, and Raspberry Pi OS (64-bit), and it's safe to rerun. Options: `--editor code|codium` picks one editor, and `--cli PATH` uses an editor command that isn't on `PATH` (an AppImage, say). On macOS it also finds the command-line tool inside `/Applications/*.app`.
+
+   - **VSCodium** installs from Open VSX, which doesn't carry Pylance or cpptools (Microsoft's licence). The list gives it basedpyright for Python instead. C/C++ still uses clangd; only the cpptools debugger is missing.
+   - **Raspberry Pi OS**: `sudo apt install code` installs VS Code. With 8 GB, Pylance and the Java server run fine.
+   - **Debian / Raspberry Pi OS**: `ruff.path` and `shellcheck.executablePath` in `vscode/settings.json` point at Homebrew. Change them to `~/.local/bin/ruff` (pipx) and `/usr/bin/shellcheck` (apt), or remove them to let each extension use its own copy.
 
 3. **Settings.** Merge the keys from `vscode/settings.json` into `~/Library/Application Support/Code/User/settings.json`. They must go in **user** settings, because VSCodeVim's key bindings are application-scoped and are ignored in a workspace `.vscode/settings.json`. `vim.normalModeKeyBindingsNonRecursive`, `workbench.colorCustomizations`, and `editor.tokenColorCustomizations` are single keys. If you already have one of them, merge into it, because a second copy silently replaces the first.
 
@@ -32,8 +35,9 @@ What was checked, and how: every setting key and value was checked against the i
 
 5. Keep `"C_Cpp.intelliSenseEngine": "disabled"`. cpptools stays installed for its debugger. Any other value gives duplicate C/C++ diagnostics and completions alongside clangd.
 
-6. **C block comments.** Copy `vscode/comment-continuation` to
-   `~/.vscode/extensions/emilio-local.c-comment-continuation-0.1.0`, then run
+6. **C block comments.** `scripts/install-vscode-extensions.sh` packs
+   `vscode/comment-continuation` into a `.vsix` and installs it, replacing the
+   installed copy each run so it matches the repo. Then run
    **Developer: Reload Window**. This local extension adds ` * ` when pressing
    Enter inside `/* ... */` or `/** ... */` in C/C++/CUDA, including VSCodeVim's
    `o` command. It works with clangd and has no executable code or dependencies.
