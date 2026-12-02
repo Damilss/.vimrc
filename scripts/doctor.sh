@@ -157,6 +157,32 @@ if command -v javac >/dev/null 2>&1; then
 else
 	opt 'java: javac not installed' 'install a JDK'
 fi
+JDTLS=''
+for d in /opt/homebrew/opt/jdtls/libexec /usr/local/opt/jdtls/libexec /usr/share/java/jdtls; do
+	for j in "$d"/plugins/org.eclipse.equinox.launcher_*.jar; do
+		if [ -f "$j" ]; then
+			JDTLS=$d
+			break 2
+		fi
+	done
+done
+if [ -n "$JDTLS" ]; then
+	opt "java: jdtls at $JDTLS (completion, gd/gr/K; replaces javac; needs Java 21+)"
+elif [ "$(uname -s)" = Darwin ]; then
+	opt 'java: jdtls not installed (no completion or gd/gr/K in Java)' 'brew install jdtls'
+else
+	opt 'java: jdtls not installed (no completion or gd/gr/K in Java)' 'unpack eclipse.jdt.ls and set g:ale_java_eclipselsp_path'
+fi
+if command -v bash-language-server >/dev/null 2>&1; then
+	opt 'sh: bash-language-server (completion, gd/gr/K; runs shellcheck itself)'
+else
+	opt 'sh: bash-language-server not installed (no completion or gd/gr/K in sh)' 'npm install -g bash-language-server'
+fi
+if command -v tsserver >/dev/null 2>&1; then
+	opt 'javascript/typescript: tsserver (completion, gd/gr/K)'
+else
+	opt 'javascript/typescript: tsserver not installed (no completion or gd/gr/K)' 'npm install -g typescript'
+fi
 
 printf '\n'
 if [ "$FAILED" -eq 0 ]; then

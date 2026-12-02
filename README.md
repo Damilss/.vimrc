@@ -42,9 +42,10 @@ ALE only runs the linters listed in the vimrc (`g:ale_linters_explicit = 1`). A 
 | Filetype | Diagnostics | Completion / `gd` `gr` `K` |
 | --- | --- | --- |
 | C, C++ | clangd | yes (clangd) |
-| sh/bash | shellcheck | no |
+| sh/bash | shellcheck, or bash-language-server (which runs shellcheck itself) when installed | only with bash-language-server (not for files directly in `~`) |
 | Python | ruff, plus pyright if installed | only with pyright |
-| Java | javac (waits 1.5 s after typing stops) | no |
+| Java | jdtls when installed, otherwise javac (waits 1.5 s after typing stops) | only with jdtls |
+| JavaScript, TypeScript (incl. JSX/TSX) | tsserver | only with tsserver |
 
 All other filetypes behave exactly as they did before. Nothing reformats or "fixes" files automatically.
 
@@ -56,10 +57,10 @@ The full list, with displaced defaults, is in [docs/keybindings.md](docs/keybind
 
 | Mode | Key | Action | Where |
 | --- | --- | --- | --- |
-| Normal | `gd` | Go to definition | C/C++ (and Python with pyright) |
+| Normal | `gd` | Go to definition | C/C++, plus Python, sh, Java, JS/TS when their server is installed |
 | Normal | `gr` | Find references | same |
 | Normal | `K` | Hover: type/docs popup | same |
-| Normal | `]e` / `[e` | Next / previous diagnostic (wraps) | C/C++, sh, Python, Java |
+| Normal | `]e` / `[e` | Next / previous diagnostic (wraps) | C/C++, sh, Python, Java, JS/TS |
 | Insert, menu open | `Tab` / `Shift-Tab` | Next / previous suggestion | everywhere |
 | Insert, menu open | `Ctrl-Y` | Accept suggestion (Vim built-in) | everywhere |
 | Insert | `Enter` | Newline; between `{}` opens an indented block | everywhere |

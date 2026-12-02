@@ -74,14 +74,46 @@ let s:repo_dir = fnamemodify(resolve(expand('<sfile>:p')), ':h')
 
 " ALE reads these when it loads, so they must be set before plug#end().
 let g:ale_completion_enabled = 1
+
+" Java: jdtls (the Eclipse JDT language server) gives completion and gd/gr/K;
+" without it, javac only reports errors.  An explicit g:ale_java_eclipselsp_path
+" wins; then Homebrew's jdtls, then Debian's.  jdtls itself needs Java 21+.
+function! s:FindJdtls() abort
+  if !executable('java')
+    return ''
+  endif
+  if exists('g:ale_java_eclipselsp_path')
+    return g:ale_java_eclipselsp_path
+  endif
+  for l:path in ['/opt/homebrew/opt/jdtls/libexec', '/usr/local/opt/jdtls/libexec',
+        \ '/usr/share/java/jdtls']
+    if !empty(glob(l:path . '/plugins/org.eclipse.equinox.launcher_*.jar', 1, 1))
+      return l:path
+    endif
+  endfor
+  return ''
+endfunction
+
+if !exists('s:jdtls')
+  let s:jdtls = s:FindJdtls()
+endif
+if !empty(s:jdtls)
+  let g:ale_java_eclipselsp_path = s:jdtls
+endif
+
 " Only the linters listed here run; other filetypes are left alone.
+" sh buffers switch to bash-language-server when it can start (s:ShLinters).
 let g:ale_linters_explicit = 1
 let g:ale_linters = extend(get(g:, 'ale_linters', {}), {
       \ 'c': ['clangd'],
       \ 'cpp': ['clangd'],
       \ 'sh': ['shellcheck'],
       \ 'python': ['ruff', 'pyright'],
-      \ 'java': ['javac'],
+      \ 'java': empty(s:jdtls) ? ['javac'] : ['eclipselsp'],
+      \ 'javascript': ['tsserver'],
+      \ 'javascriptreact': ['tsserver'],
+      \ 'typescript': ['tsserver'],
+      \ 'typescriptreact': ['tsserver'],
       \ }, 'keep')
 " Check while typing (after a short pause), on leaving Insert mode, and on
 " save.  Nothing is fixed or reformatted automatically.
@@ -127,8 +159,41 @@ function! s:ClangdRoot(buffer) abort
   let l:root = ale#c#FindProjectRoot(a:buffer)
   return empty(l:root) ? fnamemodify(bufname(a:buffer), ':p:h') : l:root
 endfunction
-let g:ale_root = extend(get(g:, 'ale_root', {}),
-      \ {'clangd': function('s:ClangdRoot')}, 'keep')
+" tsserver normally starts only under a tsconfig.json.  Also accept
+" jsconfig.json or package.json, then the file's directory, so loose scripts
+" get gd/gr/K too.
+function! s:TsserverRoot(buffer) abort
+  for l:name in ['tsconfig.json', 'jsconfig.json', 'package.json']
+    let l:file = ale#path#FindNearestFile(a:buffer, l:name)
+    if !empty(l:file)
+      return fnamemodify(l:file, ':h')
+    endif
+  endfor
+  return fnamemodify(bufname(a:buffer), ':p:h')
+endfunction
+
+" bash-language-server: the git root, else the file's directory.  Never $HOME
+" or /: the server would search all of it for scripts in the background.
+function! s:BashLsRoot(buffer) abort
+  let l:git = ale#path#FindNearestDirectory(a:buffer, '.git')
+  let l:root = !empty(l:git) ? fnamemodify(l:git, ':h:h')
+        \ : fnamemodify(bufname(a:buffer), ':p:h')
+  return index([expand('~'), '/'], l:root) >= 0 ? '' : l:root
+endfunction
+
+" jdtls: the Gradle, Maven, or Ant root, else the file's directory (jdtls
+" handles loose .java files).
+function! s:JavaRoot(buffer) abort
+  let l:root = ale#java#FindProjectRoot(a:buffer)
+  return empty(l:root) ? fnamemodify(bufname(a:buffer), ':p:h') : l:root
+endfunction
+
+let g:ale_root = extend(get(g:, 'ale_root', {}), {
+      \ 'clangd': function('s:ClangdRoot'),
+      \ 'tsserver': function('s:TsserverRoot'),
+      \ 'language_server': function('s:BashLsRoot'),
+      \ 'eclipselsp': function('s:JavaRoot'),
+      \ }, 'keep')
 
 " clangd reports only the first missing header in the #include block at the
 " top of a file: clang treats a missing header as fatal and reports nothing
@@ -885,12 +950,61 @@ call s:VSLink('DiagnosticInfo',  'ALEInfoSign ALEVirtualTextInfo')
 inoremap <expr> <Tab>   pumvisible() ? "\<C-n>" : "\<Tab>"
 inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : "\<S-Tab>"
 
-" Buffer-local, so gd, gr, and K keep Vim's meaning everywhere else.
-function! s:AleLspMaps() abort
-  if exists(':ALEHover') != 2
+" Whether ALE can start a language server for this buffer: the server is on
+" PATH (or in the project's node_modules) and has a project root.
+function! s:HasServer(buffer, executable, local_paths) abort
+  return executable(a:executable)
+        \ || !empty(ale#path#FindNearestExecutable(a:buffer, a:local_paths))
+endfunction
+
+function! s:HasBashLs(buffer) abort
+  return s:HasServer(a:buffer,
+        \ get(g:, 'ale_sh_language_server_executable', 'bash-language-server'),
+        \ ['node_modules/.bin/bash-language-server'])
+        \ && !empty(s:BashLsRoot(a:buffer))
+endfunction
+
+function! s:HasLspServer(buffer) abort
+  let l:ft = getbufvar(a:buffer, '&filetype')
+  if l:ft ==# 'python'
+    return executable('pyright-langserver')
+  elseif l:ft ==# 'sh'
+    return s:HasBashLs(a:buffer)
+  elseif l:ft ==# 'java'
+    return !empty(s:jdtls)
+  elseif l:ft =~# '^\(java\|type\)script\(react\)\=$'
+    let l:lang = matchstr(l:ft, '^\(java\|type\)script')
+    return s:HasServer(a:buffer,
+          \ get(g:, 'ale_' . l:lang . '_tsserver_executable', 'tsserver'),
+          \ ['.yarn/sdks/typescript/bin/tsserver', 'node_modules/.bin/tsserver'])
+  endif
+  return 1
+endfunction
+
+" bash-language-server runs shellcheck itself, so a buffer it serves drops
+" ALE's own shellcheck instead of showing every warning twice.
+function! s:ShLinters() abort
+  if exists(':ALEInfo') == 2 && !exists('b:ale_linters')
+        \ && s:HasBashLs(bufnr('%'))
+    let b:ale_linters = ['language_server']
+  endif
+endfunction
+
+" jdtls keeps an Eclipse workspace per project.  Put it in the cache, not
+" ALE's default (the folder above the project).
+function! s:JavaWorkspace() abort
+  if exists(':ALEInfo') != 2 || empty(s:jdtls)
+        \ || exists('g:ale_java_eclipselsp_workspace_path')
     return
   endif
-  if &filetype ==# 'python' && !executable('pyright-langserver')
+  let l:cache = empty($XDG_CACHE_HOME) ? expand('~/.cache') : $XDG_CACHE_HOME
+  let b:ale_java_eclipselsp_workspace_path = l:cache . '/vim-jdtls/'
+        \ . substitute(s:JavaRoot(bufnr('%')), '[\\/:]', '%', 'g')
+endfunction
+
+" Buffer-local, so gd, gr, and K keep Vim's meaning everywhere else.
+function! s:AleLspMaps() abort
+  if exists(':ALEHover') != 2 || !s:HasLspServer(bufnr('%'))
     return
   endif
   nnoremap <buffer> <silent> gd :ALEGoToDefinition<CR>
@@ -936,8 +1050,12 @@ endfunction
 
 augroup vimrc_ale
   autocmd!
-  autocmd FileType c,cpp,python call s:AleLspMaps()
-  autocmd FileType c,cpp,sh,python,java call s:AleDiagnosticMaps()
+  autocmd FileType sh call s:ShLinters()
+  autocmd FileType java call s:JavaWorkspace()
+  autocmd FileType c,cpp,python,sh,java,javascript,javascriptreact,typescript,typescriptreact
+        \ call s:AleLspMaps()
+  autocmd FileType c,cpp,sh,python,java,javascript,javascriptreact,typescript,typescriptreact
+        \ call s:AleDiagnosticMaps()
   autocmd FileType c,cpp call s:CHint()
   " ALE has no per-buffer lint-on-change switch; javac is slow, so wait for
   " a longer pause before checking Java.
