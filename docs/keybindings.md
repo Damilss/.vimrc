@@ -50,13 +50,16 @@ Defined in C, C++, sh, Python, and Java buffers when ALE is loaded.
 | --- | --- | --- | --- |
 | Insert | `Tab` | next suggestion | inserts a Tab, as before |
 | Insert | `Shift-Tab` | previous suggestion | sends `<S-Tab>`, as before |
+| Insert | `Enter` | accept the suggestion `Tab` picked; with none picked, a newline | newline (between `{}`, an indented block) |
 | Insert | `Ctrl-Y` | accept (Vim built-in) | (built-in: copy character from line above) |
 | Insert | `Ctrl-E` | close menu, restore typed text (built-in) | (built-in: copy character from line below) |
 | Insert | `Ctrl-N` / `Ctrl-P` | next / previous (built-in) | start keyword completion (built-in) |
 
-In C/C++ buffers ALE opens the menu by itself while you type an identifier, or right after `.` or `->`. Nothing is selected or inserted until you press Tab, Ctrl-N, or an arrow key. Typing on, or pressing Enter, never takes a suggestion.
+In C/C++ buffers ALE opens the menu by itself while you type an identifier, or right after `.` or `->`. Nothing is selected or inserted until you press Tab, Ctrl-N, or an arrow key. Typing on, or pressing Enter, never takes a suggestion you didn't pick.
 
-Enter does **not** accept completions. It stays a newline, handled by auto-pairs, so brace expansion always works. This was decided deliberately to avoid two competing Enter mappings.
+Once Tab has picked one, Enter accepts it, as in VS Code, and does not also break the line. Otherwise Enter is a newline with auto-pairs' brace expansion. The vimrc owns the one Enter mapping and calls auto-pairs itself (`g:AutoPairsMapCR = 0`), so the two never compete.
+
+**`#include` completion:** clangd's suggestions already end with the closing `"` (or `>`). If auto-pairs typed a closing `"` when you typed the opening one, the extra one is dropped when you accept, so `#include "in` + Tab + Enter gives `#include "ints.h"`, not `#include "ints.h""`.
 
 **Header insertion:** when a suggestion comes from a header the file doesn't include yet, clangd can add the `#include` as part of accepting it. This is ALE's `g:ale_completion_autoimport`, on by default, combined with clangd's `--header-insertion=iwyu`. With a `compile_flags.txt` project, clangd mostly suggests symbols from headers you've already included, so this is rare. To turn it off, add this to the vimrc's Plugins section:
 

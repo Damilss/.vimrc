@@ -79,10 +79,19 @@ For each file, clangd looks upward from the file's directory for `compile_comman
 ## Completion
 
 - The menu appears on its own in C/C++. If it doesn't, check `:echo g:ale_completion_enabled` (should be `1`) and `:ALEInfo`.
-- `Tab`/`Shift-Tab` move through the menu, `Ctrl-Y` accepts, and `Ctrl-E` cancels. Enter never accepts; it inserts a newline.
+- `Tab`/`Shift-Tab` move through the menu, `Enter` or `Ctrl-Y` accepts the picked item, and `Ctrl-E` cancels. Enter with nothing picked inserts a newline.
 - No struct members after `.`? The variable's type must be known to clangd. Check for an error earlier in the file (`]e`) and that the header is found.
 - Python completion needs pyright (`npm install -g pyright`). ruff only gives diagnostics.
 - Header auto-insertion is described in [keybindings.md](keybindings.md#completion-global).
+
+## Colors look wrong on the Raspberry Pi console
+
+The Linux text console (no desktop, or Ctrl-Alt-F1..F6) shows 8 colors and has no italics. 24-bit colors collapse to red and blue there, and italic text (comments, `int`, `static`, `struct`) shows as reverse video, both directly and through tmux. The vimrc detects the console (`$TERM` is `linux`, or tmux's `#{client_termname}` is) and switches to a 16-color palette with no italics.
+
+- Check: `:echo &termguicolors` should be `0` on the console and `1` in a desktop terminal.
+- Inside tmux, Vim asks which terminal the client is attached from when it starts. After moving a tmux session between the console and a desktop terminal, restart Vim or run `:source ~/.vimrc`.
+- Force a choice with `let g:amoled_black_shiny_16_colors = 1` (or `0`) before the vimrc loads.
+- For the full theme, run Vim in a desktop terminal: the palette needs 24-bit color, which the console can't show.
 
 ## Mapping conflicts
 
@@ -97,7 +106,7 @@ For each file, clangd looks upward from the file's directory for `compile_comman
 | Symptom | Likely cause |
 | --- | --- |
 | Ctrl-Backspace deletes one character | The terminal sends `^?` instead of `^H`, so the `<C-H>` mapping never sees it. Check your terminal's key settings. auto-pairs does not map `<C-H>` in this setup |
-| `<CR>` shows an auto-pairs mapping | Expected: auto-pairs wraps Enter in every buffer for brace expansion |
+| `<CR>` shows a buffer-local auto-pairs mapping | Something set `g:AutoPairsMapCR` back to 1. The vimrc's own `<CR>` mapping already calls auto-pairs; with both, accepting a completion can also run brace expansion |
 | `gd`/`K` do Vim's default in a C file | ALE wasn't loaded when the buffer opened. Check `:ALEInfo`, then `:edit` the file again |
 | Typing `å` or `©` does something odd | Only if you re-enabled auto-pairs' Alt shortcuts (see keybindings.md) |
 

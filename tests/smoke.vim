@@ -113,9 +113,10 @@ call s:Add('Ctrl-H still deletes a word (not taken by auto-pairs)',
       \ {-> [maparg('<C-H>', 'i', 0, 1).rhs ==# '<C-W>' && !maparg('<C-H>', 'i', 0, 1).buffer,
       \      string(maparg('<C-H>', 'i', 0, 1))]},
       \ {-> 1})
-call s:Add('Enter is handled by auto-pairs',
+call s:Add('Enter is mapped by the vimrc, not by auto-pairs',
       \ {-> 0},
-      \ {-> [maparg('<CR>', 'i') =~# 'AutoPairsReturn', maparg('<CR>', 'i')]},
+      \ {-> [maparg('<CR>', 'i') =~# '_Enter()' && !maparg('<CR>', 'i', 0, 1).buffer,
+      \      string(maparg('<CR>', 'i', 0, 1))]},
       \ {-> 1})
 
 " ---------- Diagnostics on unsaved edits ----------
@@ -261,6 +262,37 @@ call s:Add('leave Insert mode and undo the completion test',
       \ {-> feedkeys("\<Esc>u", 't')},
       \ {-> [!&modified, 'buffer still modified']},
       \ {-> s:Idle() && !&modified})
+call s:Add('menu opens again after "numbers."',
+      \ {-> [execute('let s:lines = line("$")'), feedkeys("7Gonumbers.", 't')]},
+      \ {-> [pumvisible(), 'no menu']},
+      \ {-> pumvisible() && !empty(s:CompletionWords())}, 10000)
+call s:Add('Tab then Enter accepts the item without breaking the line',
+      \ {-> feedkeys("\<Tab>\<CR>", 't')},
+      \ {-> [getline(8) =~# '^\s*numbers\.\(data\|len\|cap\)$' && line('$') == s:lines + 1,
+      \      'line 8: ' . string(getline(8)) . ', lines ' . line('$')]},
+      \ {-> !pumvisible()}, 3000)
+call s:Add('leave Insert mode and undo the Enter test',
+      \ {-> feedkeys("\<Esc>u", 't')},
+      \ {-> [!&modified, 'buffer still modified']},
+      \ {-> s:Idle() && !&modified})
+" clangd's #include items end with the closing quote, which auto-pairs has
+" already typed; only one may be left, whether Enter or Esc ends the menu.
+function! s:IncludeTest(name, finish) abort
+  call s:Add('menu opens for #include "ve (' . a:name . ')',
+        \ {-> feedkeys("ggO#include \"ve", 't')},
+        \ {-> [index(s:CompletionWords(), 'vec.h"') >= 0, 'menu: ' . string(s:CompletionWords())]},
+        \ {-> index(s:CompletionWords(), 'vec.h"') >= 0}, 10000)
+  call s:Add('accepting an #include with ' . a:name . ' leaves one closing quote',
+        \ {-> feedkeys("\<Tab>" . a:finish, 't')},
+        \ {-> [getline(1) =~# '^#include "[^"]\+\.h"$', 'line 1: ' . string(getline(1))]},
+        \ {-> !pumvisible() && getline(1) !~# '"ve"$'}, 3000)
+  call s:Add('leave Insert mode and undo the #include test (' . a:name . ')',
+        \ {-> feedkeys("\<Esc>u", 't')},
+        \ {-> [!&modified, 'buffer still modified']},
+        \ {-> s:Idle() && !&modified})
+endfunction
+call s:IncludeTest('Enter', "\<CR>")
+call s:IncludeTest('Esc', "\<Esc>")
 
 " ---------- Navigation and hover ----------
 call s:Add('gd on a function call jumps to vec.h/vec.c',
@@ -384,6 +416,25 @@ call s:Add('ALE highlight links survive re-sourcing',
 call s:Add('gd keeps its default in a non-language-server buffer',
       \ {-> execute('enew! | setfiletype text')},
       \ {-> [empty(maparg('gd', 'n')), maparg('gd', 'n')]},
+      \ {-> 1})
+
+" The Linux console gets 16 named colors and no italics; elsewhere the
+" theme's 24-bit colors come back.
+function! s:SourceWith16(on) abort
+  let g:amoled_black_shiny_16_colors = a:on
+  execute 'source ' . fnameescape(s:root . '/.vimrc')
+endfunction
+call s:Add('console palette: no 24-bit colors, no italics',
+      \ {-> s:SourceWith16(1)},
+      \ {-> [!&termguicolors && !synIDattr(synIDtrans(hlID('Comment')), 'italic', 'cterm')
+      \      && synIDattr(synIDtrans(hlID('Comment')), 'fg', 'cterm') ==# '6',
+      \      'tgc ' . &termguicolors . ', Comment ' . execute('highlight VSComment')]},
+      \ {-> 1})
+call s:Add('24-bit theme comes back when the console palette is off',
+      \ {-> [s:SourceWith16(0), execute('unlet g:amoled_black_shiny_16_colors')]},
+      \ {-> [&termguicolors && synIDattr(synIDtrans(hlID('Comment')), 'fg', 'gui') ==? '#7f7ec0'
+      \      && synIDattr(synIDtrans(hlID('Comment')), 'italic', 'cterm'),
+      \      'tgc ' . &termguicolors . ', Comment ' . execute('highlight VSComment')]},
       \ {-> 1})
 
 call s:Add('no errors in :messages',

@@ -38,8 +38,27 @@ set background=dark
 set number
 set cursorline
 
+" The Linux text console (a Raspberry Pi with no desktop, Ctrl-Alt-F2)
+" shows only 8 colors and has no italics.  24-bit colors collapse to red and
+" blue there, and italics turn into reverse video, through tmux or not.  On
+" it the theme uses a 16-color palette instead (see the end of the theme).
+" Inside tmux, ask which terminal the client is attached from; Vim started
+" in tmux keeps that answer until it restarts.  Set
+" g:amoled_black_shiny_16_colors to 1 or 0 to force a choice.
+function! s:ConsoleOnly() abort
+  if exists('g:amoled_black_shiny_16_colors')
+    return g:amoled_black_shiny_16_colors
+  endif
+  let l:term = $TERM
+  if !empty($TMUX) && executable('tmux')
+    let l:term = trim(system('tmux display-message -p "#{client_termname}"'))
+  endif
+  return l:term =~# '^\%(linux\|cons\d\+\)'
+endfunction
+let s:console_only = s:ConsoleOnly()
+
 if exists('+termguicolors')
-  set termguicolors
+  let &termguicolors = !s:console_only
 endif
 
 " Alt-Backspace deletes the previous word in Insert mode for macOS
@@ -415,6 +434,8 @@ let g:AutoPairsShortcutBackInsert = ''
 let g:AutoPairsMoveCharacter = ''
 " Typing a closer skips only an existing closer on the same line.
 let g:AutoPairsMultilineClose = 0
+" Enter is mapped with the completion keys below, which call auto-pairs.
+let g:AutoPairsMapCR = 0
 
 if !empty(globpath(&runtimepath, 'autoload/plug.vim'))
   call plug#begin('~/.vim/plugged')
@@ -979,12 +1000,120 @@ call s:VSLink('DiagnosticError', 'ALEErrorSign ALEStyleErrorSign ALEVirtualTextE
 call s:VSLink('DiagnosticWarn',  'ALEWarningSign ALEStyleWarningSign ALEVirtualTextWarning ALEVirtualTextStyleWarning')
 call s:VSLink('DiagnosticInfo',  'ALEInfoSign ALEVirtualTextInfo')
 
+" ---------- 16-color fallback for the Linux console ----------
+" The nearest of the console's 16 colors to each theme color, chosen so
+" that colors which differ in the theme still differ here.  The console's
+" foregrounds go up to 15 (bright), its backgrounds only to 7.  No italics
+" (they would show as reverse video), and no cursor-line background, since
+" the console has no dark gray to draw one with.
+" Inside tmux Vim sees 256 colors, and tmux maps 0-15 onto the console's
+" colors.  Run on the console itself ('t_Co' 8), Vim would send 8-15 as
+" broken codes, but turns names of the bright colors into bold + 0-7.
+let s:ansi_names = ['Black', 'DarkRed', 'DarkGreen', 'DarkYellow', 'DarkBlue',
+      \ 'DarkMagenta', 'DarkCyan', 'LightGray', 'DarkGray', 'LightRed',
+      \ 'LightGreen', 'Yellow', 'LightBlue', 'LightMagenta', 'LightCyan', 'White']
+
+function! s:Ansi(color) abort
+  return type(a:color) == v:t_number && &t_Co < 16 ? s:ansi_names[a:color] : a:color
+endfunction
+
+function! s:Hi16(group, fg, bg, attr) abort
+  execute printf('highlight %s ctermfg=%s ctermbg=%s cterm=%s',
+        \ a:group, s:Ansi(a:fg), s:Ansi(a:bg), a:attr)
+endfunction
+
+function! s:ConsolePalette() abort
+  call s:Hi16('Normal', get(g:, 'amoled_black_shiny_pink_normal', 1) ? 13 : 7, 0, 'NONE')
+  for [l:group, l:fg] in [
+        \ ['VSComment', 6], ['VSKeyword', 11], ['VSVariable', 13], ['VSFunction', 12],
+        \ ['VSStorage', 14], ['VSString', 10], ['VSType', 5], ['VSNumber', 3],
+        \ ['VSSelf', 3], ['VSDecorator', 13], ['VSConstant', 9], ['VSPunctuation', 8],
+        \ ['VSSource', 15], ['VSModifier', 11], ['VSTypeKeyword', 5], ['VSJavaType', 12],
+        \ ['VSStringItalic', 10], ['VSMarkdownHeading', 11], ['VSMarkdownLink', 12],
+        \ ['VSMarkdownItalic', 12], ['VSMarkdownQuote', 12], ['VSMarkdownCode', 5],
+        \ ['VSMarkdownStrike', 7], ['VSMarkdownHtmlAttr', 11],
+        \ ['LineNr', 8], ['SignColumn', 8], ['FoldColumn', 8], ['Folded', 8],
+        \ ['NonText', 8], ['SpecialKey', 8], ['VertSplit', 8], ['Conceal', 8],
+        \ ['TabLine', 7], ['Directory', 12], ['MoreMsg', 10], ['Question', 10],
+        \ ['DiffAdd', 10], ['DiffDelete', 9], ['DiffChange', 11],
+        \ ['Added', 10], ['Changed', 11], ['Removed', 9],
+        \ ['DiagnosticError', 9], ['DiagnosticWarn', 11], ['DiagnosticInfo', 12],
+        \ ['DiagnosticHint', 10]]
+    call s:Hi16(l:group, l:fg, 'NONE', 'NONE')
+  endfor
+  for [l:group, l:fg] in [
+        \ ['VSTodo', 11], ['VSError', 9], ['VSWarning', 9], ['VSMarkdownBold', 12],
+        \ ['VSMarkdownBoldItalic', 12], ['CursorLineNr', 15], ['TabLineSel', 15]]
+    call s:Hi16(l:group, l:fg, 'NONE', 'bold')
+  endfor
+  call s:Hi16('VSMarkdownText', 7, 0, 'NONE')
+  call s:Hi16('CursorLine', 'NONE', 'NONE', 'NONE')
+  call s:Hi16('CursorColumn', 'NONE', 'NONE', 'NONE')
+  call s:Hi16('EndOfBuffer', 0, 'NONE', 'NONE')
+  call s:Hi16('TabLineFill', 0, 0, 'NONE')
+  " Selections, menus, and bars on the console's blue, cyan, and gray.
+  call s:Hi16('Visual', 'NONE', 4, 'NONE')
+  call s:Hi16('VisualNOS', 'NONE', 4, 'NONE')
+  call s:Hi16('ColorColumn', 'NONE', 4, 'NONE')
+  call s:Hi16('Search', 0, 3, 'NONE')
+  call s:Hi16('IncSearch', 0, 5, 'NONE')
+  call s:Hi16('MatchParen', 0, 6, 'NONE')
+  call s:Hi16('Pmenu', 7, 4, 'NONE')
+  call s:Hi16('PmenuSel', 0, 6, 'NONE')
+  call s:Hi16('PmenuSbar', 'NONE', 4, 'NONE')
+  call s:Hi16('PmenuThumb', 'NONE', 7, 'NONE')
+  call s:Hi16('WildMenu', 0, 6, 'NONE')
+  call s:Hi16('StatusLine', 0, 6, 'NONE')
+  call s:Hi16('StatusLineNC', 0, 7, 'NONE')
+  call s:Hi16('ToolbarLine', 'NONE', 4, 'NONE')
+  call s:Hi16('ToolbarButton', 0, 6, 'NONE')
+  call s:Hi16('DiffText', 15, 4, 'bold')
+endfunction
+
+if s:console_only
+  call s:ConsolePalette()
+endif
+
 " ---------- Completion and language-server mappings ----------
 " Tab / Shift-Tab move through an open completion menu and otherwise insert
-" their usual characters.  Ctrl-Y accepts the selected item; Enter is left to
-" newline and auto-pairs' brace expansion.
+" their usual characters.  Enter accepts the item Tab picked, as in VS Code,
+" instead of also breaking the line; with nothing picked it is a plain Enter.
 inoremap <expr> <Tab>   pumvisible() ? "\<C-n>" : "\<Tab>"
 inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : "\<S-Tab>"
+
+" auto-pairs' own Enter mapping (g:AutoPairsMapCR, off above) would run its
+" {|} expansion after accepting an item too, so call it here only for a
+" real Enter.
+function! s:Enter() abort
+  if pumvisible() && complete_info(['selected']).selected >= 0
+    return "\<C-y>"
+  endif
+  return get(b:, 'autopairs_enabled', 0) && exists('*AutoPairsReturn')
+        \ ? "\<CR>\<C-R>=AutoPairsReturn()\<CR>" : "\<CR>"
+endfunction
+inoremap <silent> <expr> <CR> <SID>Enter()
+
+" clangd's #include items end with their closing quote ("ints.h\""), but
+" auto-pairs already typed one, giving "ints.h"".  When an accepted item
+" ends with the same quote or > that follows the cursor, drop the extra one.
+function! s:DropDoubledCloser() abort
+  let l:word = get(v:completed_item, 'word', '')
+  let l:closer = l:word[-1:]
+  let l:line = getline('.')
+  " Esc ends completion with the cursor already back on the item's last
+  " character; Enter, Ctrl-Y, or a typed character leave it just after.
+  let l:col = col('.') - (mode() ==# 'i' ? 1 : 0)
+  if l:closer !~# '["''>]' || l:line[l:col] isnot# l:closer
+        \ || strpart(l:line, 0, l:col) !~# '\V' . escape(l:word, '\') . '\$'
+    return
+  endif
+  call setline('.', strpart(l:line, 0, l:col) . strpart(l:line, l:col + 1))
+endfunction
+
+augroup vimrc_completion
+  autocmd!
+  autocmd CompleteDone * call s:DropDoubledCloser()
+augroup END
 
 " Whether ALE can start a language server for this buffer: the server is on
 " PATH (or in the project's node_modules) and has a project root.

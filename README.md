@@ -16,7 +16,7 @@ Everything lives in one tracked file, [`.vimrc`](.vimrc). `~/.vimrc` is a symlin
 | Area | Setting |
 | --- | --- |
 | Filetypes | `filetype plugin indent on`, `syntax enable` |
-| Display | `number`, `cursorline`, `background=dark`, `termguicolors` (when supported) |
+| Display | `number`, `cursorline`, `background=dark`, `termguicolors` (when supported). On the Linux text console (directly or through tmux), a 16-color palette without italics instead |
 | Indentation | 4-space indents (`shiftwidth=4 softtabstop=4 expandtab`); literal tabs display 8 wide (`tabstop=8`). Filetype plugins (Python, YAML, Go, make) apply their own settings, and a project's `.editorconfig` overrides all of these (`packadd! editorconfig`, Vim 9.1+) |
 | Reload | `autoread`, with `checktime` on focus, buffer switch, and idle: files changed outside Vim reload when the buffer has no unsaved changes |
 | Theme | AMOLED Black Shiny palette (from the VS Code theme of the same name). Pink identifiers by default; `let g:amoled_black_shiny_pink_normal = 0` before loading switches to `#EEEEEE` |
@@ -62,11 +62,11 @@ The full list, with displaced defaults, is in [docs/keybindings.md](docs/keybind
 | Normal | `K` | Hover: type/docs popup | same |
 | Normal | `]e` / `[e` | Next / previous diagnostic (wraps) | C/C++, sh, Python, Java, JS/TS |
 | Insert, menu open | `Tab` / `Shift-Tab` | Next / previous suggestion | everywhere |
-| Insert, menu open | `Ctrl-Y` | Accept suggestion (Vim built-in) | everywhere |
+| Insert, menu open | `Enter` / `Ctrl-Y` | Accept the suggestion `Tab` picked, without a newline | everywhere |
 | Insert | `Enter` | Newline; between `{}` opens an indented block | everywhere |
 | Insert | `Alt-Backspace`, `Ctrl-H` | Delete previous word (existing) | everywhere |
 
-The completion menu appears by itself as you type in C/C++. Nothing is selected or inserted until you press `Tab`, so plain typing and Enter are never taken over.
+The completion menu appears by itself as you type in C/C++. Nothing is selected or inserted until you press `Tab`, so plain typing and Enter never take a suggestion you didn't pick. `#include` suggestions don't leave a doubled closing quote.
 
 ## Install
 
