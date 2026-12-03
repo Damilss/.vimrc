@@ -124,6 +124,7 @@ All three go through VSCodeVim's `<C-w>`, so they follow Vim's word rules rather
 | sh | shellcheck | ShellCheck extension, `"shellcheck.executablePath": "/opt/homebrew/bin/shellcheck"` |
 | Python | ruff, pyright | Ruff extension (`"ruff.path": ["/opt/homebrew/bin/ruff"]`) and Pylance (`typeCheckingMode: standard`) |
 | Java | javac | the Java language server (Eclipse JDT); it is not plain javac |
+| Swift | sourcekitlsp | the Swift extension (`swiftlang.swift-vscode`), which runs the same sourcekit-lsp. For an Xcode app project, it needs the same `buildServer.json` as Vim ([troubleshooting](troubleshooting.md#swift-projects)); the optional SweetPad extension (`sweetpad.sweetpad`) can generate it and also builds and runs the app in the Simulator |
 
 ALE's display options map to Error Lens:
 

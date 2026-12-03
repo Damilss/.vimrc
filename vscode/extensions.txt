@@ -24,6 +24,9 @@ charliermarsh.ruff                              # lint
 redhat.java                                     # completion, gd/gr/K (jdtls)
 vscjava.vscode-java-pack                        # debugger, tests, Maven, Gradle
 
+# Swift
+swiftlang.swift-vscode                          # completion, gd/gr/K (sourcekit-lsp), debugger
+
 # Shell
 timonwong.shellcheck                            # lint
 mads-hartmann.bash-ide-vscode                   # completion, gd/gr/K

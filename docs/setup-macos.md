@@ -32,7 +32,7 @@ From an existing checkout:
 ```bash
 cd ~/vsprojects/.vimrc
 scripts/setup-macos.sh            # core: links ~/.vimrc, installs vim-plug + plugins
-scripts/setup-macos.sh --extras   # also: brew install shellcheck ruff
+scripts/setup-macos.sh --extras   # also: brew install shellcheck ruff xcode-build-server
 ```
 
 Fresh clone. Clone anywhere except `~/.vimrc` itself, which must stay free for the symlink:
@@ -45,7 +45,7 @@ git clone https://github.com/damilss/.vimrc.git ~/vsprojects/.vimrc
 The setup script runs these steps:
 
 1. It checks the Command Line Tools and SDK, Vim's features, and clangd. If no clangd is found, it runs `brew install llvm`.
-2. With `--extras`, it runs `brew install shellcheck ruff`, skipping anything already installed.
+2. With `--extras`, it runs `brew install shellcheck ruff xcode-build-server`, skipping anything already installed.
 3. It runs `scripts/install.sh`:
    - If `~/.vimrc` is a regular file or a different symlink, it moves it to `~/.vimrc.backup.<timestamp>`. A symlink is moved as-is and its target is untouched. The new backup path is printed.
    - It links `~/.vimrc` to the repo's `.vimrc`.
@@ -56,6 +56,8 @@ The setup script runs these steps:
 Rerunning is safe. A correct link and an installed vim-plug are left alone, and no new backup is made. Other contents of `~/.vim` are never touched.
 
 For Python completion and `gd`/`gr`/`K`, optionally run `npm install -g pyright`. ALE will find `pyright-langserver` on PATH.
+
+Swift needs nothing extra for Swift packages: `sourcekit-lsp` comes with Xcode and the Command Line Tools. `xcode-build-server` from `--extras` is for Xcode app projects; see [troubleshooting](troubleshooting.md#swift-projects).
 
 ## Validate
 

@@ -183,6 +183,20 @@ if command -v tsserver >/dev/null 2>&1; then
 else
 	opt 'javascript/typescript: tsserver not installed (no completion or gd/gr/K)' 'npm install -g typescript'
 fi
+if command -v sourcekit-lsp >/dev/null 2>&1; then
+	opt "swift: sourcekit-lsp (completion, gd/gr/K) with $(swift --version 2>&1 | grep -m1 -o 'Swift version [^ ]*' || echo 'no swift compiler')"
+elif [ "$OS" = Darwin ]; then
+	opt 'swift: sourcekit-lsp not found (no Swift diagnostics or gd/gr/K)' 'xcode-select --install, or install Xcode'
+else
+	opt 'swift: sourcekit-lsp not found (no Swift diagnostics or gd/gr/K)' 'install the Swift toolchain from https://www.swift.org/install/'
+fi
+if [ "$OS" = Darwin ]; then
+	if command -v xcode-build-server >/dev/null 2>&1; then
+		opt "swift: xcode-build-server $(xcode-build-server --version 2>/dev/null | head -n 1) (Xcode projects)"
+	else
+		opt 'swift: xcode-build-server not installed (needed only for Xcode app projects)' "$SETUP --extras"
+	fi
+fi
 
 printf '\n'
 if [ "$FAILED" -eq 0 ]; then

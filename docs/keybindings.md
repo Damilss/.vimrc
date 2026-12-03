@@ -21,7 +21,7 @@ Every mapping the vimrc defines or that the plugins add, verified with `maparg()
 
 ## Language server (buffer-local)
 
-Defined only in buffers whose filetype has a language server that can start: C and C++ always; Python with `pyright-langserver`; sh with `bash-language-server` (not for files directly in `~` or `/`); JavaScript and TypeScript (including JSX/TSX) with `tsserver`; Java with jdtls. They are also defined only when ALE is loaded. Everywhere else these keys keep Vim's defaults.
+Defined only in buffers whose filetype has a language server that can start: C and C++ always; Python with `pyright-langserver`; sh with `bash-language-server` (not for files directly in `~` or `/`); JavaScript and TypeScript (including JSX/TSX) with `tsserver`; Java with jdtls; Swift with `sourcekit-lsp`. They are also defined only when ALE is loaded. Everywhere else these keys keep Vim's defaults.
 
 | Mode | Key | Action | Vim default it replaces in those buffers |
 | --- | --- | --- | --- |

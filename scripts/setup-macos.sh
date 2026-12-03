@@ -12,7 +12,8 @@ usage() {
 	cat <<EOF
 Usage: $(basename "$0") [--extras] [--skip-plugins]
 
-  --extras        also brew install shellcheck and ruff (sh and Python linting)
+  --extras        also brew install shellcheck, ruff, and xcode-build-server
+                  (sh and Python linting; Swift in Xcode projects)
   --skip-plugins  passed to install.sh
 EOF
 }
@@ -81,8 +82,8 @@ fi
 info "clangd: $CLANGD"
 
 if [ "$EXTRAS" -eq 1 ]; then
-	need_brew 'shellcheck and ruff'
-	brew_install shellcheck ruff
+	need_brew 'shellcheck, ruff, and xcode-build-server'
+	brew_install shellcheck ruff xcode-build-server
 fi
 
 if [ "$SKIP_PLUGINS" -eq 1 ]; then

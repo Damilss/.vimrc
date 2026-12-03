@@ -46,7 +46,7 @@ The message is `vimrc: no C/C++ diagnostics (missing clangd)`.
   let g:ale_cpp_clangd_executable = '/path/to/clangd'
   ```
 - The vimrc looks up clangd once per Vim session. After installing it, restart Vim; re-sourcing the vimrc is not enough.
-- `ruff`, `shellcheck`, `pyright-langserver`, and `javac` must also be on Vim's PATH. On Debian, pipx installs into `~/.local/bin`, so run `pipx ensurepath`.
+- `ruff`, `shellcheck`, `pyright-langserver`, `javac`, and `sourcekit-lsp` must also be on Vim's PATH. On Debian, pipx installs into `~/.local/bin`, so run `pipx ensurepath`.
 
 ## Missing headers (`'stdio.h' file not found`)
 
@@ -68,6 +68,25 @@ For each file, clangd looks upward from the file's directory for `compile_comman
 - Make: `bear -- make` (Debian: `apt install bear`; macOS: `brew install bear`) writes `compile_commands.json` in the current directory.
 - Generated databases contain absolute paths. Keep them out of git (`.gitignore` here already ignores them).
 - When you add or change a database, restart clangd with `:ALEStopAllLSPs`. The next edit starts it again.
+
+## Swift projects
+
+ALE runs `sourcekit-lsp`. On macOS, `/usr/bin/sourcekit-lsp` comes with Xcode or the Command Line Tools (`xcrun --find sourcekit-lsp` shows which one). On Linux it comes with the toolchain from <https://www.swift.org/install/>.
+
+The vimrc starts it in the nearest folder with a `Package.swift`, else the nearest with a `buildServer.json`, else the file's own folder.
+
+- **Swift packages** (`Package.swift`) need nothing else. sourcekit-lsp indexes the package in the background, so `gr` can be incomplete for the first minute in a new package.
+- **Xcode projects** (`.xcodeproj` / `.xcworkspace`) aren't understood by sourcekit-lsp on its own. You get false errors such as `No such module 'UIKit'` and missing completion. Fix this with `xcode-build-server` (`brew install xcode-build-server`, or `scripts/setup-macos.sh --extras`). In the project root, run one of these:
+
+  ```bash
+  xcode-build-server config -project MyApp.xcodeproj -scheme MyApp
+  xcode-build-server config -workspace MyApp.xcworkspace -scheme MyApp
+  ```
+
+  That writes `buildServer.json`. Build once in Xcode (or with `xcodebuild`) so the index exists, then run `:ALEStopAllLSPs`. Build again after adding files or targets so new files are picked up.
+- `buildServer.json` contains absolute paths. Keep it out of git.
+- A loose `.swift` file outside any project gets the standard library and the macOS SDK, but nothing from other files.
+- To check outside Vim, `swift build` in a package or `xcodebuild -scheme MyApp build` in an Xcode project shows the compiler's own errors.
 
 ## Diagnostic timing
 

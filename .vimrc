@@ -153,6 +153,7 @@ let g:ale_linters = extend(get(g:, 'ale_linters', {}), {
       \ 'sh': ['shellcheck'],
       \ 'python': ['ruff', 'pyright'],
       \ 'java': empty(s:jdtls) ? ['javac'] : ['eclipselsp'],
+      \ 'swift': ['sourcekitlsp'],
       \ 'javascript': ['tsserver'],
       \ 'javascriptreact': ['tsserver'],
       \ 'typescript': ['tsserver'],
@@ -231,11 +232,25 @@ function! s:JavaRoot(buffer) abort
   return empty(l:root) ? fnamemodify(bufname(a:buffer), ':p:h') : l:root
 endfunction
 
+" sourcekit-lsp: ALE starts it only under a Package.swift.  Also accept the
+" buildServer.json that xcode-build-server writes for an Xcode project, then
+" the file's directory, so app projects and loose .swift files work too.
+function! s:SwiftRoot(buffer) abort
+  for l:name in ['Package.swift', 'buildServer.json']
+    let l:file = ale#path#FindNearestFile(a:buffer, l:name)
+    if !empty(l:file)
+      return fnamemodify(l:file, ':h')
+    endif
+  endfor
+  return fnamemodify(bufname(a:buffer), ':p:h')
+endfunction
+
 let g:ale_root = extend(get(g:, 'ale_root', {}), {
       \ 'clangd': function('s:ClangdRoot'),
       \ 'tsserver': function('s:TsserverRoot'),
       \ 'language_server': function('s:BashLsRoot'),
       \ 'eclipselsp': function('s:JavaRoot'),
+      \ 'sourcekitlsp': function('s:SwiftRoot'),
       \ }, 'keep')
 
 " clangd reports only the first missing header in the #include block at the
@@ -777,7 +792,9 @@ function! s:VscSwiftSyntax() abort
   " follows func, where it's a function name, so these get their own.
   syntax keyword VscSwiftStorage class enum skipwhite skipempty nextgroup=VscSwiftTypeName
   syntax keyword VscSwiftTypeDefinition struct protocol extension skipwhite skipempty nextgroup=VscSwiftTypeName
-  syntax match VscSwiftTypeName /\<[A-Za-z_][A-Za-z_0-9\.]*\>/ contained skipwhite skipempty nextgroup=swiftTypeParameters
+  " Not a keyword, though: in 'class func' or 'class override var' the class
+  " is a modifier, and the word after it keeps its own color.
+  syntax match VscSwiftTypeName /\<\%(\%(func\|var\|let\|subscript\|init\|deinit\|static\|final\|override\|required\|convenience\|private\|fileprivate\|internal\|public\|open\|mutating\|nonmutating\|dynamic\|lazy\|weak\|unowned\)\>\)\@![A-Za-z_][A-Za-z_0-9\.]*\>/ contained skipwhite skipempty nextgroup=swiftTypeParameters
   syntax keyword VscSwiftStorage private fileprivate internal public open weak unowned where
   " Parentheses and braces, which swift.vim leaves uncolored.  VS Code
   " leaves [ ] . , : uncolored in Swift too.
@@ -1190,6 +1207,8 @@ function! s:HasLspServer(buffer) abort
     return s:HasBashLs(a:buffer)
   elseif l:ft ==# 'java'
     return !empty(s:jdtls)
+  elseif l:ft ==# 'swift'
+    return executable(get(g:, 'ale_sourcekit_lsp_executable', 'sourcekit-lsp'))
   elseif l:ft =~# '^\(java\|type\)script\(react\)\=$'
     let l:lang = matchstr(l:ft, '^\(java\|type\)script')
     return s:HasServer(a:buffer,
@@ -1270,9 +1289,9 @@ augroup vimrc_ale
   autocmd!
   autocmd FileType sh call s:ShLinters()
   autocmd FileType java call s:JavaWorkspace()
-  autocmd FileType c,cpp,python,sh,java,javascript,javascriptreact,typescript,typescriptreact
+  autocmd FileType c,cpp,python,sh,java,swift,javascript,javascriptreact,typescript,typescriptreact
         \ call s:AleLspMaps()
-  autocmd FileType c,cpp,sh,python,java,javascript,javascriptreact,typescript,typescriptreact
+  autocmd FileType c,cpp,sh,python,java,swift,javascript,javascriptreact,typescript,typescriptreact
         \ call s:AleDiagnosticMaps()
   autocmd FileType c,cpp call s:CHint()
   " ALE has no per-buffer lint-on-change switch; javac is slow, so wait for

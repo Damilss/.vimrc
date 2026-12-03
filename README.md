@@ -47,6 +47,7 @@ ALE only runs the linters listed in the vimrc (`g:ale_linters_explicit = 1`). A 
 | Python | ruff, plus pyright if installed | only with pyright |
 | Java | jdtls when installed, otherwise javac (waits 1.5 s after typing stops) | only with jdtls |
 | JavaScript, TypeScript (incl. JSX/TSX) | tsserver | only with tsserver |
+| Swift | sourcekit-lsp (comes with Xcode, the Command Line Tools, or the swift.org toolchain) | yes (sourcekit-lsp). Xcode app projects need a `buildServer.json`; see [troubleshooting](docs/troubleshooting.md#swift-projects) |
 
 All other filetypes behave exactly as they did before. Nothing reformats or "fixes" files automatically.
 
@@ -75,7 +76,7 @@ The completion menu appears by itself as you type in C/C++. Nothing is selected 
 
 ```bash
 git clone https://github.com/damilss/.vimrc.git ~/vsprojects/.vimrc   # or use an existing checkout
-~/vsprojects/.vimrc/scripts/setup-macos.sh            # add --extras for shellcheck + ruff
+~/vsprojects/.vimrc/scripts/setup-macos.sh            # add --extras for shellcheck + ruff + xcode-build-server
 ```
 
 The script checks Xcode Command Line Tools, the SDK, Vim's `+job/+channel/+timers`, and clangd. It installs Homebrew `llvm` only if no clangd is found. Then it runs `install.sh` and `doctor.sh`. Launch with plain `vim`. Details are in [docs/setup-macos.md](docs/setup-macos.md).
@@ -154,7 +155,7 @@ rm ~/.vimrc && mv ~/.vimrc.backup.<timestamp> ~/.vimrc   # restore the previous 
 rm -rf ~/.vim/plugged ~/.vim/autoload/plug.vim          # remove plugins and vim-plug
 ```
 
-`vim -Nu NONE` opens Vim with no configuration at all for emergencies. Homebrew packages installed by `--extras` can be removed with `brew uninstall shellcheck ruff`.
+`vim -Nu NONE` opens Vim with no configuration at all for emergencies. Homebrew packages installed by `--extras` can be removed with `brew uninstall shellcheck ruff xcode-build-server`.
 
 ## More documentation
 
