@@ -16,10 +16,11 @@ Everything lives in one tracked file, [`.vimrc`](.vimrc). `~/.vimrc` is a symlin
 | Area | Setting |
 | --- | --- |
 | Filetypes | `filetype plugin indent on`, `syntax enable` |
-| Display | `number`, `cursorline`, `background=dark`, `termguicolors` (when supported). On the Linux text console (directly or through tmux), a 16-color palette without italics instead |
+| Display | `number`, `cursorline`, `background=dark`, `termguicolors` (when supported). On the Linux text console (directly or through tmux), a 16-color palette without italics instead; inside tmux Vim switches between the two as you move between terminals |
+| Esc | `ttimeoutlen=50`: Esc leaves Insert mode at once instead of after 1 second |
 | Indentation | 4-space indents (`shiftwidth=4 softtabstop=4 expandtab`); literal tabs display 8 wide (`tabstop=8`). Filetype plugins (Python, YAML, Go, make) apply their own settings, and a project's `.editorconfig` overrides all of these (`packadd! editorconfig`, Vim 9.1+) |
 | Reload | `autoread`, with `checktime` on focus, buffer switch, and idle: files changed outside Vim reload when the buffer has no unsaved changes |
-| Theme | AMOLED Black Shiny palette (from the VS Code theme of the same name). Pink identifiers by default; `let g:amoled_black_shiny_pink_normal = 0` before loading switches to `#EEEEEE` |
+| Theme | AMOLED Black Shiny palette (from the VS Code theme of the same name) on a pure black `#000000` background (the theme's is `#0E0E0E`). Pink identifiers by default; `let g:amoled_black_shiny_pink_normal = 0` before loading switches to `#EEEEEE` |
 | Comments | Indigo italic, lifted to about 5:1 contrast |
 | Line numbers | Brighter than the theme's (`#9E9E9E`, current line bold `#EEEEEE`) so they stay readable on dim displays |
 | Syntax colors | VS Code-matching colors for C/C++, Python, Java, Swift, Bash/sh, YAML, Markdown (+ embedded HTML), and RISC-V/ARM/AArch64 assembly, including punctuation and operators, VS Code's italic modifiers (`static`, `const`, `public`) and keyword types (`int`, `struct`), and Java types in blue italic as VS Code shows them |

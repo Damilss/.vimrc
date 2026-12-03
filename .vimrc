@@ -38,28 +38,16 @@ set background=dark
 set number
 set cursorline
 
-" The Linux text console (a Raspberry Pi with no desktop, Ctrl-Alt-F2)
-" shows only 8 colors and has no italics.  24-bit colors collapse to red and
-" blue there, and italics turn into reverse video, through tmux or not.  On
-" it the theme uses a 16-color palette instead (see the end of the theme).
-" Inside tmux, ask which terminal the client is attached from; Vim started
-" in tmux keeps that answer until it restarts.  Set
-" g:amoled_black_shiny_16_colors to 1 or 0 to force a choice.
-function! s:ConsoleOnly() abort
-  if exists('g:amoled_black_shiny_16_colors')
-    return g:amoled_black_shiny_16_colors
-  endif
-  let l:term = $TERM
-  if !empty($TMUX) && executable('tmux')
-    let l:term = trim(system('tmux display-message -p "#{client_termname}"'))
-  endif
-  return l:term =~# '^\%(linux\|cons\d\+\)'
-endfunction
-let s:console_only = s:ConsoleOnly()
-
+" 24-bit color, except on the Linux text console, which gets a 16-color
+" palette instead (see "16-color fallback" at the end of the theme).
 if exists('+termguicolors')
-  let &termguicolors = !s:console_only
+  set termguicolors
 endif
+
+" Esc leaves Insert mode at once.  Vim waits this long (ms) for the rest of
+" a key code such as an arrow key; without it, 1 second.  Inside tmux, also
+" set `set -sg escape-time 10` in ~/.tmux.conf.
+set ttimeout ttimeoutlen=50
 
 " Alt-Backspace deletes the previous word in Insert mode for macOS
 " Control-Backspace deletes previous word in Inser mode for linux (debian)
@@ -452,44 +440,45 @@ if exists('syntax_on')
 endif
 
 " ---------- Editor interface ----------
+" Pure black (#000000) behind everything, rather than the theme's #0E0E0E.
 if get(g:, 'amoled_black_shiny_pink_normal', 1)
-  highlight Normal guifg=#FF478D guibg=#0E0E0E gui=NONE ctermfg=204 ctermbg=233 cterm=NONE
+  highlight Normal guifg=#FF478D guibg=#000000 gui=NONE ctermfg=204 ctermbg=16  cterm=NONE
 else
-  highlight Normal guifg=#EEEEEE guibg=#0E0E0E gui=NONE ctermfg=255 ctermbg=233 cterm=NONE
+  highlight Normal guifg=#EEEEEE guibg=#000000 gui=NONE ctermfg=255 ctermbg=16  cterm=NONE
 endif
 
-highlight Cursor       guifg=#0E0E0E guibg=#FFFFFF gui=NONE ctermfg=233 ctermbg=15  cterm=NONE
+highlight Cursor       guifg=#000000 guibg=#FFFFFF gui=NONE ctermfg=16  ctermbg=15  cterm=NONE
 highlight CursorLine   guifg=NONE    guibg=#343434 gui=NONE ctermfg=NONE ctermbg=236 cterm=NONE
 highlight CursorColumn guifg=NONE    guibg=#242424 gui=NONE ctermfg=NONE ctermbg=235 cterm=NONE
 " The theme's line numbers (#343434, 1.5:1 on #0E0E0E) vanish on dimmer
 " screens such as a Raspberry Pi monitor.  Same gray, lifted to ~7:1; the
 " current line's number uses the theme's #EEEEEE source color (~11:1).
-highlight LineNr       guifg=#9E9E9E guibg=#0E0E0E gui=NONE ctermfg=247 ctermbg=233 cterm=NONE
+highlight LineNr       guifg=#9E9E9E guibg=#000000 gui=NONE ctermfg=247 ctermbg=16  cterm=NONE
 highlight CursorLineNr guifg=#EEEEEE guibg=#343434 gui=bold ctermfg=255 ctermbg=236 cterm=bold
-highlight SignColumn   guifg=#6160A4 guibg=#0E0E0E gui=NONE ctermfg=61  ctermbg=233 cterm=NONE
-highlight FoldColumn   guifg=#6160A4 guibg=#0E0E0E gui=NONE ctermfg=61  ctermbg=233 cterm=NONE
-highlight Folded       guifg=#999999 guibg=#0E0E0E gui=italic ctermfg=246 ctermbg=233 cterm=italic
+highlight SignColumn   guifg=#6160A4 guibg=#000000 gui=NONE ctermfg=61  ctermbg=16  cterm=NONE
+highlight FoldColumn   guifg=#6160A4 guibg=#000000 gui=NONE ctermfg=61  ctermbg=16  cterm=NONE
+highlight Folded       guifg=#999999 guibg=#000000 gui=italic ctermfg=246 ctermbg=16  cterm=italic
 highlight ColorColumn  guifg=NONE    guibg=#242424 gui=NONE ctermfg=NONE ctermbg=235 cterm=NONE
 " #3793E033 composited over #0E0E0E, since Vim does not accept alpha here.
 highlight Visual       guifg=NONE    guibg=#162938 gui=NONE ctermfg=NONE ctermbg=235 cterm=NONE
 highlight VisualNOS    guifg=NONE    guibg=#242424 gui=NONE ctermfg=NONE ctermbg=235 cterm=NONE
-highlight Search       guifg=#0E0E0E guibg=#FFB638 gui=NONE ctermfg=233 ctermbg=215 cterm=NONE
-highlight IncSearch    guifg=#0E0E0E guibg=#FF478D gui=bold ctermfg=233 ctermbg=204 cterm=bold
+highlight Search       guifg=#000000 guibg=#FFB638 gui=NONE ctermfg=16  ctermbg=215 cterm=NONE
+highlight IncSearch    guifg=#000000 guibg=#FF478D gui=bold ctermfg=16  ctermbg=204 cterm=bold
 highlight MatchParen   guifg=#FFFFFF guibg=#343434 gui=bold ctermfg=15  ctermbg=236 cterm=bold
-highlight Pmenu        guifg=#999999 guibg=#0E0E0E gui=NONE ctermfg=246 ctermbg=233 cterm=NONE
+highlight Pmenu        guifg=#999999 guibg=#000000 gui=NONE ctermfg=246 ctermbg=16  cterm=NONE
 highlight PmenuSel     guifg=#FFFFFF guibg=#343434 gui=bold ctermfg=15  ctermbg=236 cterm=bold
 highlight PmenuSbar    guifg=NONE    guibg=#242424 gui=NONE ctermfg=NONE ctermbg=235 cterm=NONE
 highlight PmenuThumb   guifg=NONE    guibg=#757575 gui=NONE ctermfg=NONE ctermbg=243 cterm=NONE
 highlight StatusLine   guifg=#FFFFFF guibg=#343434 gui=bold ctermfg=15  ctermbg=236 cterm=bold
 highlight StatusLineNC guifg=#757575 guibg=#242424 gui=NONE ctermfg=243 ctermbg=235 cterm=NONE
-highlight TabLine      guifg=#757575 guibg=#0E0E0E gui=NONE ctermfg=243 ctermbg=233 cterm=NONE
-highlight TabLineSel   guifg=#FFFFFF guibg=#0E0E0E gui=bold ctermfg=15  ctermbg=233 cterm=bold
-highlight TabLineFill  guifg=#343434 guibg=#0E0E0E gui=NONE ctermfg=236 ctermbg=233 cterm=NONE
-highlight VertSplit    guifg=#343434 guibg=#0E0E0E gui=NONE ctermfg=236 ctermbg=233 cterm=NONE
-highlight NonText      guifg=#343434 guibg=#0E0E0E gui=NONE ctermfg=236 ctermbg=233 cterm=NONE
+highlight TabLine      guifg=#757575 guibg=#000000 gui=NONE ctermfg=243 ctermbg=16  cterm=NONE
+highlight TabLineSel   guifg=#FFFFFF guibg=#000000 gui=bold ctermfg=15  ctermbg=16  cterm=bold
+highlight TabLineFill  guifg=#343434 guibg=#000000 gui=NONE ctermfg=236 ctermbg=16  cterm=NONE
+highlight VertSplit    guifg=#343434 guibg=#000000 gui=NONE ctermfg=236 ctermbg=16  cterm=NONE
+highlight NonText      guifg=#343434 guibg=#000000 gui=NONE ctermfg=236 ctermbg=16  cterm=NONE
 " 'listchars' whitespace, in the theme's editorWhitespace color.
 highlight SpecialKey   guifg=#242424 guibg=NONE    gui=NONE ctermfg=235 ctermbg=NONE cterm=NONE
-highlight EndOfBuffer  guifg=#0E0E0E guibg=#0E0E0E gui=NONE ctermfg=233 ctermbg=233 cterm=NONE
+highlight EndOfBuffer  guifg=#000000 guibg=#000000 gui=NONE ctermfg=16  ctermbg=16  cterm=NONE
 highlight Directory    guifg=#6CC7F6 guibg=NONE    gui=NONE ctermfg=81  ctermbg=NONE cterm=NONE
 highlight WildMenu     guifg=#FFFFFF guibg=#343434 gui=bold ctermfg=15  ctermbg=236 cterm=bold
 highlight Conceal      guifg=#757575 guibg=NONE    gui=NONE ctermfg=243 ctermbg=NONE cterm=NONE
@@ -500,9 +489,9 @@ highlight ToolbarButton guifg=#FFFFFF guibg=#343434 gui=bold ctermfg=15 ctermbg=
 highlight! link StatusLineTerm   StatusLine
 highlight! link StatusLineTermNC StatusLineNC
 
-highlight DiffAdd    guifg=#5BC266 guibg=#0E0E0E gui=NONE ctermfg=71  ctermbg=233 cterm=NONE
-highlight DiffDelete guifg=#E1270E guibg=#0E0E0E gui=NONE ctermfg=160 ctermbg=233 cterm=NONE
-highlight DiffChange guifg=#FBCC43 guibg=#0E0E0E gui=NONE ctermfg=221 ctermbg=233 cterm=NONE
+highlight DiffAdd    guifg=#5BC266 guibg=#000000 gui=NONE ctermfg=71  ctermbg=16  cterm=NONE
+highlight DiffDelete guifg=#E1270E guibg=#000000 gui=NONE ctermfg=160 ctermbg=16  cterm=NONE
+highlight DiffChange guifg=#FBCC43 guibg=#000000 gui=NONE ctermfg=221 ctermbg=16  cterm=NONE
 highlight DiffText   guifg=#FFFFFF guibg=#343434 gui=bold ctermfg=15  ctermbg=236 cterm=bold
 " Lines added, changed, or removed in diff and git syntax (Vim 9.1).
 highlight Added      guifg=#5BC266 guibg=NONE    gui=NONE ctermfg=71  ctermbg=NONE cterm=NONE
@@ -532,8 +521,8 @@ highlight VSConstant    guifg=#D62C2C guibg=NONE gui=NONE   ctermfg=160 ctermbg=
 highlight VSPunctuation guifg=#6160A4 guibg=NONE gui=NONE   ctermfg=61  ctermbg=NONE cterm=NONE
 highlight VSSource      guifg=#EEEEEE guibg=NONE gui=NONE   ctermfg=255 ctermbg=NONE cterm=NONE
 highlight VSTodo        guifg=#FFB638 guibg=NONE gui=bold   ctermfg=215 ctermbg=NONE cterm=bold
-highlight VSError       guifg=#E1270E guibg=#0E0E0E gui=bold ctermfg=160 ctermbg=233 cterm=bold
-highlight VSWarning     guifg=#FF453A guibg=#0E0E0E gui=bold ctermfg=203 ctermbg=233 cterm=bold
+highlight VSError       guifg=#E1270E guibg=#000000 gui=bold ctermfg=160 ctermbg=16  cterm=bold
+highlight VSWarning     guifg=#FF453A guibg=#000000 gui=bold ctermfg=203 ctermbg=16  cterm=bold
 " VS Code carries the theme's italic `storage` style into storage.modifier
 " and storage.type scopes that set only a color: modifiers (static, const,
 " public, override) are italic orange, keyword types (int, struct,
@@ -551,7 +540,7 @@ highlight VSPlain       guifg=NONE    guibg=NONE gui=NONE   ctermfg=NONE ctermbg
 
 " Markdown has a `text.html.markdown` root scope, so ordinary prose uses the
 " editor foreground rather than the pink variable foreground used for code.
-highlight VSMarkdownText       guifg=#999999 guibg=#0E0E0E gui=NONE        ctermfg=246 ctermbg=233  cterm=NONE
+highlight VSMarkdownText       guifg=#999999 guibg=#000000 gui=NONE        ctermfg=246 ctermbg=16   cterm=NONE
 highlight VSMarkdownHeading    guifg=#FFB638 guibg=NONE    gui=NONE        ctermfg=215 ctermbg=NONE cterm=NONE
 highlight VSMarkdownLink       guifg=#28A9FF guibg=NONE    gui=NONE        ctermfg=39  ctermbg=NONE cterm=NONE
 highlight VSMarkdownBold       guifg=#28A9FF guibg=NONE    gui=bold        ctermfg=39  ctermbg=NONE cterm=bold
@@ -1001,6 +990,14 @@ call s:VSLink('DiagnosticWarn',  'ALEWarningSign ALEStyleWarningSign ALEVirtualT
 call s:VSLink('DiagnosticInfo',  'ALEInfoSign ALEVirtualTextInfo')
 
 " ---------- 16-color fallback for the Linux console ----------
+" The Linux text console (a Raspberry Pi with no desktop, Ctrl-Alt-F2)
+" shows only 8 colors and has no italics.  24-bit colors collapse to red and
+" blue there, and italics turn into reverse video, through tmux or not.
+" Inside tmux the terminal can change while Vim runs (one session attached
+" from a desktop terminal and from the console), so Vim checks each second
+" which terminal tmux last had input from, and switches.  Set
+" g:amoled_black_shiny_16_colors to 1 or 0 to force a choice.
+"
 " The nearest of the console's 16 colors to each theme color, chosen so
 " that colors which differ in the theme still differ here.  The console's
 " foregrounds go up to 15 (bright), its backgrounds only to 7.  No italics
@@ -1017,7 +1014,9 @@ function! s:Ansi(color) abort
   return type(a:color) == v:t_number && &t_Co < 16 ? s:ansi_names[a:color] : a:color
 endfunction
 
+" Notes each group it sets, so the theme's settings can be put back.
 function! s:Hi16(group, fg, bg, attr) abort
+  let s:console_groups[a:group] = 1
   execute printf('highlight %s ctermfg=%s ctermbg=%s cterm=%s',
         \ a:group, s:Ansi(a:fg), s:Ansi(a:bg), a:attr)
 endfunction
@@ -1070,8 +1069,62 @@ function! s:ConsolePalette() abort
   call s:Hi16('DiffText', 15, 4, 'bold')
 endfunction
 
-if s:console_only
-  call s:ConsolePalette()
+function! s:IsConsole(term) abort
+  return a:term =~# '^\%(linux\|cons\d\+\)'
+endfunction
+
+" Switch between the 24-bit theme and the console palette.
+function! s:UseConsoleColors(on) abort
+  if a:on == s:console_only
+    return
+  endif
+  let s:console_only = a:on
+  if a:on
+    let l:theme = hlget()
+    let s:console_groups = {}
+    call s:ConsolePalette()
+    let s:theme_hl = filter(l:theme, 'has_key(s:console_groups, v:val.name)')
+  else
+    for l:hl in s:theme_hl
+      execute 'highlight clear' l:hl.name
+    endfor
+    call hlset(s:theme_hl)
+  endif
+  if exists('+termguicolors')
+    let &termguicolors = !a:on
+  endif
+  if v:vim_did_enter
+    redraw!
+  endif
+endfunction
+
+function! s:CheckTmuxClient(timer) abort
+  if exists('g:amoled_black_shiny_16_colors')
+        \ || exists('s:client_job') && job_status(s:client_job) ==# 'run'
+    return
+  endif
+  " A detached session has no client and prints nothing.
+  let s:client_job = job_start(['tmux', 'display-message', '-p', '#{client_termname}'],
+        \ {'out_cb': {ch, term -> empty(term) ? 0 : s:UseConsoleColors(s:IsConsole(term))},
+        \  'in_io': 'null', 'err_io': 'null'})
+endfunction
+
+" The theme above was just (re)defined in 24-bit colors.
+let s:console_only = 0
+if exists('g:amoled_black_shiny_16_colors')
+  call s:UseConsoleColors(g:amoled_black_shiny_16_colors)
+elseif !empty($TMUX) && executable('tmux')
+  call s:UseConsoleColors(s:IsConsole(trim(system('tmux display-message -p "#{client_termname}"'))))
+else
+  call s:UseConsoleColors(s:IsConsole($TERM))
+endif
+
+if exists('s:client_timer')
+  call timer_stop(s:client_timer)
+  unlet s:client_timer
+endif
+if !empty($TMUX) && executable('tmux') && has('job') && has('timers')
+  let s:client_timer = timer_start(1000, function('s:CheckTmuxClient'), {'repeat': -1})
 endif
 
 " ---------- Completion and language-server mappings ----------

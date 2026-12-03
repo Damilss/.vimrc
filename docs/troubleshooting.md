@@ -89,9 +89,13 @@ For each file, clangd looks upward from the file's directory for `compile_comman
 The Linux text console (no desktop, or Ctrl-Alt-F1..F6) shows 8 colors and has no italics. 24-bit colors collapse to red and blue there, and italic text (comments, `int`, `static`, `struct`) shows as reverse video, both directly and through tmux. The vimrc detects the console (`$TERM` is `linux`, or tmux's `#{client_termname}` is) and switches to a 16-color palette with no italics.
 
 - Check: `:echo &termguicolors` should be `0` on the console and `1` in a desktop terminal.
-- Inside tmux, Vim asks which terminal the client is attached from when it starts. After moving a tmux session between the console and a desktop terminal, restart Vim or run `:source ~/.vimrc`.
+- Inside tmux, Vim checks each second which terminal tmux last had input from, and switches between the 16-color palette and the 24-bit theme. After moving between the console and another terminal, the colors follow within a second or two of your first keypress there.
 - Force a choice with `let g:amoled_black_shiny_16_colors = 1` (or `0`) before the vimrc loads.
 - For the full theme, run Vim in a desktop terminal: the palette needs 24-bit color, which the console can't show.
+
+## Esc is slow to leave Insert mode
+
+The vimrc sets `ttimeoutlen=50`. Inside tmux, tmux also holds Esc for 500 ms by default; add `set -sg escape-time 10` to `~/.tmux.conf` and run `tmux source ~/.tmux.conf`.
 
 ## Mapping conflicts
 

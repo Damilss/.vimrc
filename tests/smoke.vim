@@ -437,6 +437,15 @@ call s:Add('24-bit theme comes back when the console palette is off',
       \      'tgc ' . &termguicolors . ', Comment ' . execute('highlight VSComment')]},
       \ {-> 1})
 
+call s:Add('background is pure black',
+      \ {-> 0},
+      \ {-> [synIDattr(hlID('Normal'), 'bg', 'gui') ==? '#000000', execute('highlight Normal')]},
+      \ {-> 1})
+call s:Add('Esc is not held back waiting for a key code',
+      \ {-> 0},
+      \ {-> [&ttimeout && &ttimeoutlen == 50, 'ttimeout=' . &ttimeout . ' ttimeoutlen=' . &ttimeoutlen]},
+      \ {-> 1})
+
 call s:Add('no errors in :messages',
       \ {-> 0},
       \ {-> [execute('messages') !~# '\<E\d\+:', execute('messages')]},
